@@ -13,10 +13,10 @@ A live, zero-delay **Overcooked-style Human Signer Arena** for [Cooknship](https
 npm start
 
 # Or specify hosts & poll interval explicitly
-COOKNSHIP_HOSTS=../wealth-pwa-host,../xfutebol-host POLL_MS=3000 PORT=4173 npm start
+COOKNSHIP_HOSTS=../wealth-pwa-host,../xfutebol-host POLL_MS=3000 PORT=4747 npm start
 ```
 
-Open `http://localhost:4173` in your browser.
+Open `http://localhost:4747` in your browser.
 
 ## Tests
 

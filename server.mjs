@@ -6,7 +6,7 @@ import { discoverHostPaths, HostWatcher } from './src/host-watcher.mjs';
 import { GamificationEngine } from './src/gamification.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 4173);
+const PORT = Number(process.env.PORT || 4747);
 const POLL_MS = Math.max(2000, Number(process.env.POLL_MS || 5000));
 const STATE_FILE = process.env.ARENA_STATE_FILE || path.join(__dirname, '.arena-state.json');
 
