@@ -1,0 +1,13 @@
+{
+  "name": "cooknship-arena",
+  "version": "0.1.0",
+  "description": "Season 0 live Overcooked-style Human Signer Arena for Cooknship hosts — zero-delay cooknship/book stream, fast-approval cards, output Elo & Kitchen Duel.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

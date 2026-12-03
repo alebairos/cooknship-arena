@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cooknship Arena — Season 0 Live</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #0f141d;
+      --card: #18202e;
+      --border: #2a3548;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    @keyframes pulseBell {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-14deg) scale(1.1); }
+      40% { transform: rotate(14deg) scale(1.1); }
+      60% { transform: rotate(-8deg) scale(1.04); }
+      80% { transform: rotate(8deg) scale(1.04); }
+    }
+    .bell-ring { animation: pulseBell 0.9s ease-in-out infinite; display: inline-block; }
+    .cream-card { background: #f6efe2; color: #1c1917; border: 1.5px solid #d6c7ae; }
+    .cream-sub { background: #ece2cf; color: #44403c; border: 1px solid #d6c7ae; }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- TOP BAR -->
+  <header class="border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-lg">👑</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm font-extrabold tracking-tight uppercase leading-none">COOKNSHIP ARENA · SEASON 0</h1>
+          <span id="connPill" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 font-mono font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            LIVE SSE
+          </span>
+        </div>
+        <p class="text-xs text-[var(--muted)] hidden sm:block">Zero-delay cooknship/book stream · Machine output &amp; owner approvals</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs font-mono tabular-nums flex-wrap">
+      <div class="px-2.5 py-1 rounded-lg bg-[var(--bg)] border border-amber-500/40 flex items-center gap-1.5">
+        <span class="text-amber-400 font-bold">⚡ BOOST</span>
+        <span id="hudBoost" class="font-extrabold text-sm text-amber-400">2.0x</span>
+      </div>
+      <div class="px-2.5 py-1 rounded-lg bg-[var(--bg)] border border-emerald-500/40 flex items-center gap-1.5">
+        <span class="text-emerald-400 font-bold">📦 MET</span>
+        <span id="hudMet" class="font-extrabold text-sm text-emerald-400">0</span>
+      </div>
+      <div class="px-2.5 py-1 rounded-lg bg-[var(--bg)] border border-[var(--border)] flex items-center gap-1.5">
+        <span class="text-[var(--muted)]">ELO</span>
+        <span id="hudElo" class="font-extrabold text-sm">1240</span>
+      </div>
+      <div class="px-2.5 py-1 rounded-lg bg-[var(--bg)] border border-[var(--border)] flex items-center gap-1.5">
+        <span class="text-sky-400">🛡️</span>
+        <span id="hudSaves" class="font-bold">0</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 text-xs">
+      <button id="btnRefresh" class="px-2.5 py-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 font-bold cursor-pointer transition">
+        ↻ Sync Now
+      </button>
+      <button id="btnDuel" class="px-2.5 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 font-bold cursor-pointer transition">
+        🏆 Duel &amp; Scorecard
+      </button>
+      <span id="syncTime" class="text-[11px] font-mono text-[var(--muted)] hidden md:inline">—</span>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1640px] w-full mx-auto min-w-0">
+
+    <!-- LEFT 7 COLS -->
+    <section class="lg:col-span-7 flex flex-col gap-3 min-w-0">
+      <div id="outputPulseGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col flex-1 min-h-[390px]">
+        <div class="px-3 py-1.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="font-extrabold uppercase tracking-wider text-[var(--muted)]">Live Parallel Kitchens</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#a855f7"></span>GM</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#3b82f6"></span>Planner</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#06b6d4"></span>GateRev</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#f97316"></span>Impl</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#10b981"></span>DoRev</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#eab308"></span>Machine</span>
+          </div>
+          <span id="tipsBanner" class="font-mono text-[11px] text-[var(--muted)]">Connecting…</span>
+        </div>
+        <div id="canvasWrap" class="relative flex-1 w-full min-h-[370px]">
+          <canvas id="arenaCanvas" class="block w-full h-full"></canvas>
+        </div>
+      </div>
+
+      <!-- LIVE HISTORY -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">Live Approval &amp; Output Feed</span>
+          <span id="clearedMeta" class="text-xs font-mono text-[var(--muted)]">0 approvals cleared</span>
+        </div>
+        <div id="ledgerFeed" class="space-y-1 max-h-[100px] overflow-y-auto custom-scroll font-mono text-xs">
+          <div class="text-[var(--muted)]">Waiting for live host sync…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT 5 COLS -->
+    <aside class="lg:col-span-5 flex flex-col gap-3 min-w-0">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col flex-1 min-h-[430px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-[var(--border)]">
+          <div class="flex items-center gap-2">
+            <span id="bellIcon" class="text-base">🔔</span>
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-tight leading-tight">Waiting on You (Owner Pass)</h2>
+              <p class="text-xs text-[var(--muted)]">Click Approve/Reject to copy exact <span class="font-mono">cooknship decide</span> CLI · <kbd class="font-mono">A</kbd>/<kbd class="font-mono">R</kbd></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="filterHost" class="text-xs rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono cursor-pointer">
+              <option value="all">All Hosts</option>
+            </select>
+            <span id="decisionBadge" class="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40">0</span>
+          </div>
+        </div>
+        <div id="decisionQueue" class="space-y-3 flex-1 overflow-y-auto custom-scroll pr-0.5"></div>
+      </div>
+
+      <!-- SEASON 0 OUTPUT LADDER -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-[var(--border)]">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider">Season 0 Output Ladder</h3>
+            <p class="text-[11px] text-[var(--muted)]">Fast Owner Approvals + Verified Met Output</p>
+          </div>
+          <span id="streakBadge" class="text-xs font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-bold">🔥 0 STREAK</span>
+        </div>
+        <div id="eloLadder" class="space-y-1.5 text-xs font-mono"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- DUEL & SCORECARD MODAL -->
+  <div id="duelModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold uppercase tracking-tight">🏆 Kitchens Duel &amp; Verified Scorecard</h2>
+          <p class="text-xs text-[var(--muted)]">Live Best-of-3 comparison straight from cooknship/book</p>
+        </div>
+        <button id="btnCloseDuel" class="px-2.5 py-1 rounded border border-[var(--border)] text-xs cursor-pointer hover:bg-slate-800">✕ Close</button>
+      </div>
+      <div id="duelBody" class="space-y-3 text-xs"></div>
+      <div class="flex justify-end pt-2 border-t border-[var(--border)]">
+        <button id="btnCopyScorecard" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-extrabold cursor-pointer">
+          📋 Copy Zero-Code Scorecard JSON
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-mono font-bold shadow-xl max-w-[92vw] truncate"></div>
+
+  <script>
+  (() => {
+    const ROLE_COLORS = { GM: '#a855f7', Planner: '#3b82f6', GateRev: '#06b6d4', Impl: '#f97316', DoRev: '#10b981' };
+    const RIVALS = [
+      { name: 'COOKIE_MONSTER', elo: 1450 },
+      { name: 'CHEF_MIKE',      elo: 1410 },
+      { name: 'GORDON_G',       elo: 1365 },
+      { name: 'PIZZA_PETE',     elo: 1290 },
+      { name: 'SIZZLE_PRO',     elo: 1215 }
+    ];
+
+    const ui = {
+      snapshot: { hosts: [], summary: { elo: 1240, cleared: 0, streak: 0, boost: 2.0, totalMet: 0, totalKernelSaves: 0, history: [] } },
+      filterHost: 'all',
+      elapsed: 0,
+      stampFlash: 0,
+      popups: [],
+      particles: []
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================================
+    // LIVE SSE CONNECTION (Zero-delay push updates)
+    // =========================================================================
+    function connectSSE() {
+      const es = new EventSource('/api/events');
+      es.addEventListener('state', (ev) => {
+        try {
+          ui.snapshot = JSON.parse(ev.data);
+          renderAll();
+        } catch (_) {}
+      });
+      es.onopen = () => {
+        document.getElementById('connPill').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> LIVE SSE';
+      };
+      es.onerror = () => {
+        document.getElementById('connPill').innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> RECONNECTING…';
+      };
+    }
+
+    // Initial fetch + SSE
+    fetch('/api/state').then(r => r.json()).then(d => { ui.snapshot = d; renderAll(); }).catch(() => {});
+    connectSSE();
+
+    document.getElementById('btnRefresh').addEventListener('click', async () => {
+      document.getElementById('btnRefresh').textContent = '↻ Syncing…';
+      try { await fetch('/api/refresh', { method: 'POST' }); } finally {
+        document.getElementById('btnRefresh').textContent = '↻ Sync Now';
+      }
+    });
+
+    // =========================================================================
+    // OWNER DECISION HANDLER (Copies real CLI + records boost)
+    // =========================================================================
+    window.decideItem = async function(hostId, encodedAnswer, action, isSalvage, isUnblock, encodedCli) {
+      const answer = decodeURIComponent(encodedAnswer);
+      const cli = decodeURIComponent(encodedCli);
+      navigator.clipboard?.writeText(cli).catch(() => {});
+      ui.stampFlash = 0.5;
+
+      const kIdx = Math.max(0, ui.snapshot.hosts.findIndex(h => h.id === hostId));
+      try {
+        const res = await fetch('/api/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hostId, answer, action, isSalvage, isUnblock })
+        }).then(r => r.json());
+        if (res?.result) {
+          ui.popups.push({ kIdx, nx: 0.5, ny: 0.35, text: `⚡ +${res.result.eloGain} ELO (${res.result.boost}x)`, color: '#10b981', life: 2.2, maxLife: 2.2 });
+          for (let i = 0; i < 14; i++) {
+            ui.particles.push({
+              kIdx, nx: 0.5 + (Math.random() - 0.5) * 0.12, ny: 0.55,
+              vx: (Math.random() - 0.5) * 0.08, vy: -0.09 - Math.random() * 0.1,
+              color: ['#10b981', '#f59e0b', '#3b82f6', '#ec4899'][i % 4],
+              size: 4, life: 1.0, maxLife: 1.0
+            });
+          }
+          showToast(`✓ +${res.result.eloGain} ELO (${res.result.boost}x) · Copied: ${cli}`);
+          return;
+        }
+      } catch (_) {}
+      showToast(`Copied: ${cli}`);
+    };
+
+    // =========================================================================
+    // ARTIFACT DRAWING
+    // =========================================================================
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    function drawArtifact(ctx, type, x, y, r = 9.5) {
+      ctx.save(); ctx.translate(x, y);
+      if (type === 'coin') {
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#78350f'; ctx.font = `bold ${Math.round(r * 1.1)}px ui-monospace, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 0.5);
+      } else if (type === 'chart') {
+        const w = r * 1.9, h = r * 1.45;
+        ctx.fillStyle = '#fef9ee'; roundRect(ctx, -w / 2, -h / 2, w, h, 3); ctx.fill();
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-w * 0.35, h * 0.25); ctx.lineTo(-w * 0.1, -h * 0.05); ctx.lineTo(w * 0.1, h * 0.12); ctx.lineTo(w * 0.35, -h * 0.28);
+        ctx.strokeStyle = '#059669'; ctx.lineWidth = 1.8; ctx.stroke();
+      } else if (type === 'key') {
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.85, -r * 0.45); ctx.lineTo(r * 0.65, r * 0.55); ctx.lineTo(0, r); ctx.lineTo(-r * 0.65, r * 0.55); ctx.lineTo(-r * 0.85, -r * 0.45); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.3; ctx.stroke();
+      } else if (type === 'ball') {
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#1e293b'; ctx.beginPath();
+        for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i * Math.PI * 2) / 5; const px = Math.cos(a) * r * 0.42, py = Math.sin(a) * r * 0.42; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+        ctx.closePath(); ctx.fill();
+      } else if (type === 'pitch') {
+        const w = r * 2, h = r * 1.45;
+        ctx.fillStyle = '#16a34a'; roundRect(ctx, -w / 2, -h / 2, w, h, 3); ctx.fill();
+        ctx.strokeStyle = '#dcfce7'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -h / 2); ctx.lineTo(0, h / 2); ctx.stroke();
+      } else {
+        const w = r * 1.9, h = r * 1.4;
+        ctx.fillStyle = '#334155'; roundRect(ctx, -w / 2, -h / 2, w, h, 3); ctx.fill();
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function artifactSvg(type) {
+      if (type === 'coin') return `<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f59e0b" stroke="#92400e" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-size="13" font-weight="bold" fill="#78350f">$</text></svg>`;
+      if (type === 'chart') return `<svg width="20" height="20" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3" fill="#fffbeb" stroke="#059669" stroke-width="1.6"/><polyline points="5,15 10,11 13,13 19,7" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round"/></svg>`;
+      if (type === 'key') return `<svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2L20 6V12C20 16.5 16.5 20.5 12 22C7.5 20.5 4 16.5 4 12V6L12 2Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="1.4"/></svg>`;
+      if (type === 'ball') return `<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f8fafc" stroke="#1e293b" stroke-width="1.5"/><polygon points="12,7 16,10 14.5,15 9.5,15 8,10" fill="#1e293b"/></svg>`;
+      return `<svg width="20" height="20" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/><line x1="12" y1="5" x2="12" y2="19" stroke="#dcfce7" stroke-width="1.4"/></svg>`;
+    }
+
+    // =========================================================================
+    // CANVAS RENDERING (Dynamic N-Host Parallel Kitchens)
+    // =========================================================================
+    const canvas = document.getElementById('arenaCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvasWrap');
+
+    function resizeCanvas() {
+      const rect = canvasWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.floor(rect.width)), h = Math.max(370, Math.floor(rect.height));
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    new ResizeObserver(resizeCanvas).observe(canvasWrap);
+
+    function draw() {
+      const W = canvas.clientWidth || 720, H = canvas.clientHeight || 390;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0f141d'; ctx.fillRect(0, 0, W, H);
+
+      const hosts = ui.snapshot.hosts || [];
+      if (!hosts.length) {
+        ctx.fillStyle = '#94a3b8'; ctx.font = '13px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('Discovering Cooknship host repos…', W / 2, H / 2);
+        return;
+      }
+
+      const pad = 10, passH = 38, beltW = hosts.length === 2 ? 38 : 10;
+      const kH = H - pad * 2 - passH - 6;
+      const kW = (W - pad * 2 - beltW * (hosts.length - 1)) / hosts.length;
+
+      hosts.forEach((h, idx) => {
+        const kx = pad + idx * (kW + beltW);
+        drawKitchen(h, idx, kx, pad, kW, kH);
+      });
+
+      if (hosts.length === 2) drawBelt(pad + kW + 2, pad, beltW - 4, kH);
+      drawPass(pad, H - pad - passH, W - pad * 2, passH);
+    }
+
+    function drawKitchen(h, idx, x, y, w, hH) {
+      ctx.save();
+      roundRect(ctx, x, y, w, hH, 10); ctx.clip();
+
+      const [tr, tg, tb] = h.tileTint || [16, 185, 129];
+      ctx.fillStyle = '#171d29'; ctx.fillRect(x, y, w, hH);
+      const tile = 26;
+      const tA = `rgba(${tr},${tg},${tb},0.12)`, tB = 'rgba(255,255,255,0.03)';
+      for (let ty = y; ty < y + hH; ty += tile) {
+        for (let tx = x; tx < x + w; tx += tile) {
+          ctx.fillStyle = ((Math.floor((tx - x) / tile) + Math.floor((ty - y) / tile)) % 2 === 0) ? tA : tB;
+          ctx.fillRect(tx, ty, tile, tile);
+        }
+      }
+
+      ctx.fillStyle = h.accent + '33'; ctx.fillRect(x, y, w, 26);
+      ctx.fillStyle = h.accent; ctx.fillRect(x, y, 4, 26);
+      ctx.font = 'bold 11px ui-monospace, monospace'; ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(h.label, x + 10, y + 13);
+
+      const waitingCount = (h.waiting || []).length;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = waitingCount > 0 ? '#f59e0b' : '#10b981';
+      ctx.fillText(waitingCount > 0 ? `🔔 ${waitingCount} WAITING` : '✓ PASS CLEAR', x + w - 10, y + 13);
+
+      const fx = x, fy = y + 26, fw = w, fh = hH - 26;
+      const mirror = idx === 1;
+      const mx = v => mirror ? (1 - v) : v;
+
+      [
+        { x: mx(0.18), y: 0.22, label: 'PARKED' },
+        { x: mx(0.48), y: 0.22, label: 'PLAN/CERT' },
+        { x: mx(0.24), y: 0.56, label: 'STOVE (WI)' },
+        { x: mx(0.74), y: 0.36, label: 'DO REVIEW' },
+        { x: mx(0.50), y: 0.84, label: 'VERDICT' }
+      ].forEach(s => {
+        const sx = fx + s.x * fw, sy = fy + s.y * fh, sw = Math.min(74, fw * 0.26), sh = 38;
+        ctx.fillStyle = '#2a3345'; roundRect(ctx, sx - sw / 2, sy - sh / 2, sw, sh, 8); ctx.fill();
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.font = 'bold 8.5px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#94a3b8';
+        ctx.fillText(s.label, sx, sy + 11);
+      });
+
+      if (h.activeWork) {
+        const sx = fx + mx(0.24) * fw, sy = fy + 0.56 * fh;
+        drawArtifact(ctx, h.activeWork.artifact, sx, sy - 6, 9.5);
+        const prog = 0.5 + 0.4 * Math.sin(ui.elapsed * 0.9);
+        ctx.fillStyle = '#00000055'; roundRect(ctx, sx - 24, sy + 21, 48, 5, 3); ctx.fill();
+        ctx.fillStyle = h.accent; roundRect(ctx, sx - 24, sy + 21, 48 * prog, 5, 3); ctx.fill();
+      }
+
+      (h.waiting || []).slice(0, 4).forEach(wItem => {
+        const pos = wItem.type === 'SpecAccept' ? { x: mx(0.48), y: 0.22 }
+          : wItem.type === 'HumanLand' ? { x: mx(0.74), y: 0.36 }
+          : wItem.type === 'ResolveBlocked' ? { x: mx(0.18), y: 0.22 }
+          : { x: mx(0.50), y: 0.84 };
+        const sx = fx + pos.x * fw, sy = fy + pos.y * fh;
+        drawArtifact(ctx, wItem.artifact, sx, sy - 6, 9.5);
+        const pulse = 1 + Math.sin(ui.elapsed * 7) * 0.14;
+        ctx.save(); ctx.translate(sx + 24, sy - 14); ctx.scale(pulse, pulse);
+        ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(wItem.isUnblock ? '🔥' : '🔔', 0, 0);
+        ctx.restore();
+      });
+
+      const chefs = [
+        { label: 'GM',     role: 'GM',      x: mx(0.16), y: 0.36, bob: 0 },
+        { label: 'Plan',   role: 'Planner', x: mx(0.42), y: 0.34, bob: 1 },
+        { label: 'Gate',   role: 'GateRev', x: mx(0.54), y: 0.36, bob: 2 },
+        { label: 'Impl-1', role: 'Impl',    x: mx(0.24), y: 0.68, bob: 3 },
+        { label: 'DoRev',  role: 'DoRev',   x: mx(0.74), y: 0.48, bob: 4 }
+      ];
+      chefs.forEach(c => {
+        const cx = fx + c.x * fw, cy = fy + c.y * fh + Math.sin(ui.elapsed * 3.5 + c.bob) * 2.2;
+        ctx.fillStyle = '#00000033'; ctx.beginPath(); ctx.ellipse(cx, cy + 11, 10, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ROLE_COLORS[c.role]; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#18202e'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy - 8, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(cx - 4.5, cy - 6, 9, 4);
+        ctx.font = 'bold 8.5px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#f8fafc';
+        ctx.fillText(c.label, cx, cy + 20);
+      });
+
+      ui.particles.filter(p => p.kIdx === idx).forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(fx + p.nx * fw, fy + p.ny * fh, p.size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      });
+      ui.popups.filter(p => p.kIdx === idx).forEach(p => {
+        ctx.globalAlpha = Math.min(1, p.life / 0.6); ctx.font = 'bold 12px ui-sans-serif, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#000000aa'; ctx.fillText(p.text, fx + p.nx * fw + 1, fy + p.ny * fh + 1);
+        ctx.fillStyle = p.color; ctx.fillText(p.text, fx + p.nx * fw, fy + p.ny * fh); ctx.globalAlpha = 1;
+      });
+
+      ctx.restore();
+      ctx.strokeStyle = '#2a3548'; ctx.lineWidth = 1.5;
+      roundRect(ctx, x, y, w, hH, 10); ctx.stroke();
+    }
+
+    function drawBelt(x, y, w, h) {
+      ctx.fillStyle = '#1b2333'; roundRect(ctx, x, y, w, h, 8); ctx.fill();
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.stroke();
+      const off = (ui.elapsed * 22) % 16;
+      ctx.strokeStyle = '#eab30877'; ctx.lineWidth = 2;
+      for (let cy = y + 16 + off; cy < y + h - 38; cy += 16) {
+        ctx.beginPath(); ctx.moveTo(x + 7, cy - 4); ctx.lineTo(x + w / 2, cy + 2); ctx.lineTo(x + w - 7, cy - 4); ctx.stroke();
+      }
+      const p1 = y + 26 + ((ui.elapsed * 30) % (h - 90));
+      const p2 = y + 26 + ((ui.elapsed * 30 + (h - 90) / 2) % (h - 90));
+      drawArtifact(ctx, 'coin', x + w / 2, p1, 8.5);
+      drawArtifact(ctx, 'ball', x + w / 2, p2, 8.5);
+      ctx.fillStyle = '#b45309'; roundRect(ctx, x + 3, y + h - 34, w - 6, 30, 6); ctx.fill();
+      ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(x + w / 2, y + h - 19, 6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawPass(x, y, w, h) {
+      const grad = ctx.createLinearGradient(x, y, x + w, y);
+      grad.addColorStop(0, '#78350f'); grad.addColorStop(0.5, '#b45309'); grad.addColorStop(1, '#78350f');
+      ctx.fillStyle = grad; roundRect(ctx, x, y, w, h, 9); ctx.fill();
+      if (ui.stampFlash > 0) { ctx.fillStyle = `rgba(254,243,199,${ui.stampFlash})`; roundRect(ctx, x, y, w, h, 9); ctx.fill(); }
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4; roundRect(ctx, x, y, w, h, 9); ctx.stroke();
+      const totalWaiting = (ui.snapshot.hosts || []).reduce((s, x) => s + (x.waiting?.length || 0), 0);
+      const boost = ui.snapshot.summary?.boost || 2.0;
+      ctx.font = 'bold 11.5px ui-monospace, monospace'; ctx.fillStyle = '#fffbeb'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(
+        totalWaiting > 0 ? `🔔 ${totalWaiting} LIVE APPROVAL${totalWaiting > 1 ? 'S' : ''} WAITING · ⚡ ${boost}x BOOST` : '✅ OWNER PASS CLEAR · ALL KITCHENS UNBLOCKED!',
+        x + w / 2, y + h / 2
+      );
+    }
+
+    // =========================================================================
+    // DOM RENDERERS
+    // =========================================================================
+    function getAllWaiting() {
+      const all = [];
+      for (const h of (ui.snapshot.hosts || [])) {
+        for (const w of (h.waiting || [])) all.push(w);
+      }
+      return ui.filterHost === 'all' ? all : all.filter(w => w.hostId === ui.filterHost);
+    }
+
+    function renderAll() {
+      const hosts = ui.snapshot.hosts || [];
+      const sum = ui.snapshot.summary || { elo: 1240, cleared: 0, streak: 0, boost: 2.0, totalMet: 0, totalKernelSaves: 0, history: [] };
+
+      document.getElementById('hudBoost').textContent = `${sum.boost}x`;
+      document.getElementById('hudMet').textContent = sum.totalMet;
+      document.getElementById('hudElo').textContent = sum.elo;
+      document.getElementById('hudSaves').textContent = sum.totalKernelSaves;
+      document.getElementById('streakBadge').textContent = `🔥 ${sum.streak} STREAK`;
+      document.getElementById('clearedMeta').textContent = `${sum.cleared} approvals cleared`;
+      if (ui.snapshot.updatedAt) {
+        document.getElementById('syncTime').textContent = `synced ${new Date(ui.snapshot.updatedAt).toLocaleTimeString()}`;
+      }
+      document.getElementById('tipsBanner').textContent = hosts.map(h => `${h.label}: ${h.tip} (${h.entries})`).join(' · ') || 'No hosts';
+
+      // Populate host filter dropdown
+      const sel = document.getElementById('filterHost');
+      const cur = sel.value;
+      sel.innerHTML = `<option value="all">All Hosts (${hosts.length})</option>` +
+        hosts.map(h => `<option value="${h.id}">${h.id}</option>`).join('');
+      sel.value = hosts.some(h => h.id === cur) ? cur : 'all';
+
+      // Per-host real machine output pulse
+      document.getElementById('outputPulseGrid').innerHTML = hosts.map(h => `
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 flex items-center justify-between gap-2 text-xs font-mono">
+          <div class="min-w-0">
+            <div class="font-extrabold truncate" style="color:${h.accent}">${h.label}</div>
+            <div class="text-[11px] text-[var(--muted)]">${h.entries} entries · ${h.ci.usefulCiPct}% useful CI · ${h.counts.inWork} in work</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">📦 ${h.counts.met} Met</span>
+            <span class="px-2 py-0.5 rounded ${h.counts.waiting > 0 ? 'bg-amber-500/15 text-amber-400' : 'bg-slate-800 text-[var(--muted)]'} font-bold">${h.counts.waiting > 0 ? `🔔 ${h.counts.waiting}` : '✓ 0'}</span>
+          </div>
+        </div>
+      `).join('');
+
+      // Pending approvals
+      const items = getAllWaiting();
+      document.getElementById('decisionBadge').textContent = items.length;
+      document.getElementById('bellIcon').classList.toggle('bell-ring', items.length > 0);
+
+      const qEl = document.getElementById('decisionQueue');
+      if (!items.length) {
+        qEl.innerHTML = `<div class="rounded-xl border border-dashed border-emerald-500/40 bg-emerald-500/5 p-6 text-center text-xs space-y-1.5"><div class="text-2xl">🏆</div><div class="font-extrabold text-emerald-400">OWNER PASS CLEAR!</div><p class="text-[var(--muted)]">Zero intents waiting on you across all connected hosts.</p></div>`;
+      } else {
+        qEl.innerHTML = items.map((d, i) => {
+          const boost = d.boost || 2.0;
+          const estElo = Math.round(18 * boost) + (d.isSalvage ? 15 : 0) + (d.isUnblock ? 10 : 0);
+          const encAns = encodeURIComponent(d.answer);
+          const encApp = encodeURIComponent(d.cli.approve);
+          const encRej = encodeURIComponent(d.cli.reject);
+          return `
+            <div class="cream-card rounded-xl p-3 space-y-2 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  ${artifactSvg(d.artifact)}
+                  <span class="text-xs font-extrabold uppercase tracking-wide">${d.type}</span>
+                  <span class="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded" style="background:${d.accent}22;color:${d.accent}">${d.hostLabel}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="text-[11px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-amber-600 text-white">⚡ ${boost}x · +${estElo} ELO</span>
+                  ${i === 0 ? '<span class="text-[10px] font-mono px-1 py-0.5 rounded bg-stone-800 text-amber-200 font-bold">A/R</span>' : ''}
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <div class="text-xs font-extrabold font-mono">${d.intentId}</div>
+                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${d.isUnblock ? 'bg-red-600/15 text-red-800' : 'bg-amber-600/15 text-amber-900'}">${d.isUnblock ? '🧯 Unblock' : d.loops ? `🔄 Loops: ${d.loops}` : d.kind}</span>
+              </div>
+              <div class="cream-sub rounded-lg p-2 text-xs space-y-1.5">
+                <div><strong class="uppercase text-[10px] tracking-wider opacity-70">What you will see:</strong> ${d.whatYouWillSee}</div>
+                ${d.approach ? `<div><strong class="uppercase text-[10px] tracking-wider opacity-70">Approach:</strong> ${d.approach}</div>` : ''}
+                ${d.checks?.length ? `<div class="flex flex-wrap gap-1 pt-0.5">${d.checks.map(c => `<span class="px-1.5 py-0.5 rounded font-mono text-[10.5px] font-semibold border ${c.prod === 'JUDGE' ? 'bg-amber-600/20 text-amber-900 border-amber-700/40' : 'bg-emerald-600/15 text-emerald-900 border-emerald-700/40'}">${c.prod === 'PASS' ? '✓' : c.prod === 'JUDGE' ? '⚖' : '🔴'} ${c.label}</span>`).join('')}</div>` : ''}
+                <div class="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-stone-400/30 text-[11px]">
+                  <span class="opacity-80 truncate">${d.reviewNote || d.pathScope || d.state}</span>
+                  <div class="flex items-center gap-2 shrink-0 font-mono">
+                    ${d.bookUrl ? `<a href="${d.bookUrl}" target="_blank" class="underline font-bold text-stone-900 hover:text-amber-700">Book ↗</a>` : ''}
+                    ${d.evidenceUrl ? `<a href="${d.evidenceUrl}" target="_blank" class="underline font-bold text-emerald-800 hover:text-emerald-600">Evidence ↗</a>` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="decideItem('${d.hostId}','${encAns}','approve',${!!d.isSalvage},${!!d.isUnblock},'${encApp}')" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer transition">${d.cli.approveLabel}</button>
+                <button onclick="decideItem('${d.hostId}','${encAns}','reject',false,false,'${encRej}')" class="py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold cursor-pointer transition">${d.cli.rejectLabel}</button>
+              </div>
+              <div class="text-[10px] font-mono opacity-75 truncate bg-stone-900/5 px-1.5 py-1 rounded" title="${d.cli.approve}">$ ${d.cli.approve}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Ladder
+      const rows = [...RIVALS, { name: 'YOU (OWNER)', elo: sum.elo, isYou: true }].sort((a, b) => b.elo - a.elo);
+      document.getElementById('eloLadder').innerHTML = rows.map((r, i) => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border ${r.isYou ? 'border-amber-500/60 bg-amber-500/15 font-extrabold' : 'border-[var(--border)] bg-[var(--bg)]'}">
+          <div class="flex items-center gap-2 min-w-0"><span class="w-5 text-[var(--muted)]">${i + 1}.</span><span class="truncate ${r.isYou ? 'text-amber-400' : ''}">${r.name}</span></div>
+          <span class="font-bold">${r.elo}</span>
+        </div>
+      `).join('');
+
+      // History feed
+      const hist = sum.history || [];
+      document.getElementById('ledgerFeed').innerHTML = hist.length
+        ? hist.slice(0, 12).map(e => `<div class="flex items-baseline gap-2 truncate"><span class="text-[var(--muted)] shrink-0">${e.t}</span><span class="font-bold shrink-0 text-emerald-400">${e.ev}</span><span class="text-[var(--muted)] truncate">[${e.host}] ${e.detail}</span></div>`).join('')
+        : `<div class="text-[var(--muted)]">Live stream active — approvals &amp; Met ships appear here automatically.</div>`;
+    }
+
+    // Duel Modal
+    const duelModal = document.getElementById('duelModal');
+    document.getElementById('btnDuel').addEventListener('click', () => {
+      const hosts = ui.snapshot.hosts || [];
+      document.getElementById('duelBody').innerHTML = hosts.length >= 2 ? `
+        <div class="grid grid-cols-2 gap-3 font-mono">
+          ${hosts.slice(0, 2).map(h => `
+            <div class="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-1.5">
+              <div class="font-extrabold text-sm" style="color:${h.accent}">${h.label}</div>
+              <div>📦 Shipped Met: <strong>${h.counts.met}</strong></div>
+              <div>🔔 Waiting on Owner: <strong>${h.counts.waiting}</strong></div>
+              <div>⚙️ Useful CI: <strong>${h.ci.usefulCiPct}%</strong> (${h.ci.usefulRuns}/${h.ci.totalRuns})</div>
+              <div class="text-[11px] text-[var(--muted)]">Tip: ${h.tip} · ${h.entries} entries</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : `<p class="text-[var(--muted)]">Connect at least 2 Cooknship hosts to run a Kitchen Duel.</p>`;
+      duelModal.classList.remove('hidden'); duelModal.classList.add('flex');
+    });
+    document.getElementById('btnCloseDuel').addEventListener('click', () => { duelModal.classList.add('hidden'); duelModal.classList.remove('flex'); });
+    document.getElementById('btnCopyScorecard').addEventListener('click', () => {
+      const card = {
+        season: 'S0',
+        updatedAt: ui.snapshot.updatedAt,
+        summary: { elo: ui.snapshot.summary?.elo, cleared: ui.snapshot.summary?.cleared, totalMet: ui.snapshot.summary?.totalMet },
+        hosts: (ui.snapshot.hosts || []).map(h => ({ id: h.id, tip: h.tip, entries: h.entries, met: h.counts.met, waiting: h.counts.waiting, useful_ci_pct: h.ci.usefulCiPct }))
+      };
+      navigator.clipboard?.writeText(JSON.stringify(card, null, 2)).catch(() => {});
+      showToast('📋 Copied verified Season 0 Output Scorecard JSON!');
+    });
+
+    document.getElementById('filterHost').addEventListener('change', e => { ui.filterHost = e.target.value; renderAll(); });
+    window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      const top = getAllWaiting()[0]; if (!top) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a' || k === 'y') decideItem(top.hostId, encodeURIComponent(top.answer), 'approve', !!top.isSalvage, !!top.isUnblock, encodeURIComponent(top.cli.approve));
+      else if (k === 'r' || k === 'n') decideItem(top.hostId, encodeURIComponent(top.answer), 'reject', false, false, encodeURIComponent(top.cli.reject));
+    });
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+      ui.elapsed += dt;
+      if (ui.stampFlash > 0) ui.stampFlash = Math.max(0, ui.stampFlash - dt * 2.2);
+      for (let i = ui.popups.length - 1; i >= 0; i--) { ui.popups[i].life -= dt; ui.popups[i].ny -= dt * 0.05; if (ui.popups[i].life <= 0) ui.popups.splice(i, 1); }
+      for (let i = ui.particles.length - 1; i >= 0; i--) { const p = ui.particles[i]; p.life -= dt; p.nx += p.vx * dt; p.ny += p.vy * dt; p.vy += 0.25 * dt; if (p.life <= 0) ui.particles.splice(i, 1); }
+      draw();
+      requestAnimationFrame(loop);
+    }
+    resizeCanvas();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
